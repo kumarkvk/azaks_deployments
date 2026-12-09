@@ -4,7 +4,9 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from datetime import datetime, timedelta
 import yfinance as yf
-from ta.momentum import RSIIndicator, MACD
+import argparse
+from ta.momentum import RSIIndicator
+from ta.trend import MACD
 from ta.trend import SMAIndicator, EMAIndicator
 from ta.volatility import BollingerBands
 import warnings
@@ -33,20 +35,58 @@ class StockAnalyzer:
         self.interval = interval
         self.data = None
         self.fetch_data()
-        
-    def fetch_data(self):
-        """Fetch stock data from yfinance"""
-        try:
-            print(f"📊 Fetching data for {self.symbol}...")
-            self.data = yf.download(self.symbol, period=self.period, interval=self.interval, progress=False)
-            if self.data.empty:
-                print(f"❌ No data found for {self.symbol}")
-                return False
-            print(f"✅ Data fetched successfully! ({len(self.data)} records)")
-            return True
-        except Exception as e:
-            print(f"❌ Error fetching data: {e}")
+     
+def fetch_data(self):
+    """Fetch and normalize stock data from yfinance"""
+    try:
+        print(f"📊 Fetching data for {self.symbol}...")
+
+        downloaded = yf.download(
+            self.symbol,
+            period=self.period,
+            interval=self.interval,
+            progress=False,
+            auto_adjust=False
+        )
+
+        if downloaded.empty:
+            print(f"❌ No data found for {self.symbol}")
             return False
+
+        # Handle Yahoo Finance MultiIndex columns
+        if isinstance(downloaded.columns, pd.MultiIndex):
+
+            # Identify and remove the ticker level
+            for level in range(downloaded.columns.nlevels):
+                if self.symbol in downloaded.columns.get_level_values(level):
+                    downloaded = downloaded.xs(
+                        self.symbol,
+                        axis=1,
+                        level=level
+                    )
+                    break
+
+            # Fallback normalization
+            if isinstance(downloaded.columns, pd.MultiIndex):
+                downloaded.columns = downloaded.columns.get_level_values(0)
+
+        # Ensure OHLCV columns are one-dimensional
+        for col in ['Open', 'High', 'Low', 'Close', 'Volume']:
+            if col in downloaded.columns:
+                if isinstance(downloaded[col], pd.DataFrame):
+                    downloaded[col] = downloaded[col].iloc[:, 0]
+
+        self.data = downloaded
+
+        print(f"✅ Data fetched successfully! ({len(self.data)} records)")
+        print(f"✅ Columns: {list(self.data.columns)}")
+
+        return True
+
+    except Exception as e:
+        print(f"❌ Error fetching data: {e}")
+        self.data = None
+        return False
     
     def calculate_indicators(self):
         """Calculate technical indicators"""
@@ -241,49 +281,60 @@ class StockAnalyzer:
 
 
 def main():
-    """Main function with examples"""
-    
-    print("\n🚀 STOCK ANALYSIS TOOL FOR INDIAN MARKETS")
-    print("="*70)
-    
-    # Example 1: Analyze Nifty 50
-    print("\n1️⃣  ANALYZING NIFTY 50...")
-    nifty = StockAnalyzer('^NSEI', period='6mo')  # Nifty 50
-    nifty.plot_analysis()
-    nifty.generate_report()
-    
-    # Example 2: Analyze Bank Nifty
-    print("\n2️⃣  ANALYZING BANK NIFTY...")
-    bank_nifty = StockAnalyzer('^NSEBANK', period='6mo')  # Bank Nifty
-    bank_nifty.plot_analysis()
-    bank_nifty.generate_report()
-    
-    # Example 3: Analyze a specific stock (HDFC Bank)
-    print("\n3️⃣  ANALYZING HDFC BANK...")
-    hdfc = StockAnalyzer('HDFC.NS', period='3mo')
-    hdfc.plot_analysis()
-    hdfc.generate_report()
-    
-    # Save figures
-    plt.savefig('nifty_analysis.png', dpi=300, bbox_inches='tight')
-    print("\n✅ Charts saved as 'nifty_analysis.png'")
+    parser = argparse.ArgumentParser(
+        description="Stock Analysis Tool for Indian Markets"
+    )
+
+    parser.add_argument(
+        "symbol",
+        nargs="?",
+        default="^NSEI",
+        help="Stock symbol, e.g. RELIANCE.NS, ^NSEI, ^NSEBANK"
+    )
+
+    parser.add_argument(
+        "--period",
+        default="6mo",
+        help="Historical data period: 1mo, 3mo, 6mo, 1y, 2y, 5y"
+    )
+
+    parser.add_argument(
+        "--interval",
+        default="1d",
+        help="Data interval: 1d, 1wk, 1mo"
+    )
+
+    args = parser.parse_args()
+
+    print("\nSTOCK ANALYSIS TOOL FOR INDIAN MARKETS")
+    print("=" * 70)
+    print(f"Symbol: {args.symbol}")
+    print(f"Period: {args.period}")
+    print(f"Interval: {args.interval}")
+
+    analyzer = StockAnalyzer(
+        args.symbol,
+        period=args.period,
+        interval=args.interval
+    )
+
+    if analyzer.data is None or analyzer.data.empty:
+        print("Unable to fetch stock data.")
+        return
+
+    analyzer.plot_analysis()
+    analyzer.generate_report()
+
+    plt.savefig(
+        f"{args.symbol.replace('^', '')}_analysis.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    print("\nAnalysis completed.")
     plt.show()
 
 
 if __name__ == "__main__":
-    # Uncomment to run
-    # main()
-    
-    # Or use individual analyzer:
-    print("Stock Analysis Tool Ready!")
-    print("\nUsage Example:")
-    print("-" * 70)
-    print("analyzer = StockAnalyzer('^NSEI', period='1y')  # Nifty 50")
-    print("analyzer.plot_analysis()   # Show charts")
-    print("analyzer.generate_report()  # Show signals")
-    print("\nCommon Symbols:")
-    print("  '^NSEI'      - Nifty 50")
-    print("  '^NSEBANK'   - Bank Nifty")
-    print("  'HDFC.NS'    - HDFC Bank")
-    print("  'RELIANCE.NS' - Reliance")
-    print("  'TCS.NS'     - TCS")
+    main()
+
