@@ -1,0 +1,41 @@
+1806 sessions 2019-07-01 -> 2026-10-23; features known at the close of day t, target = close(t+1)/close(t) - 1
+
+== 1. Univariate: Spearman rank correlation with the next-session return ==
+                  n spearman_rho p_value
+pcr_oi_near    1797       +0.067   0.011
+pcr_vol_near   1797       -0.012   0.609
+pcr_oi_all     1797       +0.075   0.010
+d_pcr_oi_all   1797       +0.053   0.024
+maxpain_dist   1797       -0.034   0.202
+call_wall_dist 1797       +0.000   0.984
+put_wall_dist  1797       +0.054   0.049
+skew3          1797       +0.082   0.002
+d_oi_pct       1797       +0.004   0.883
+buildup        1797       +0.065   0.008
+family-wise p-value (largest |rho| of 10 features vs shifted targets): 0.018
+
+== 2. Incremental: walk-forward ensemble with and without the chain features ==
+                       n accuracy baseline_accuracy    auc brier_skill_vs_prior
+price + VIX only    1297  52.197%           52.506% 0.5264              -0.0029
+price + VIX + chain 1297  53.816%           52.506% 0.5494              +0.0039
+AUC gain from chain features: +0.0230 (95% block-bootstrap CI -0.0022 to +0.0515)
+
+== 3. Stability: Spearman rho by period (each chunk's standard error is about 1/sqrt(n), i.e. 0.04) ==
+                  all 2019-07..2021-12 (n=599) 2021-12..2024-05 (n=599) 2024-05..2026-10 (n=599) without 2020
+pcr_oi_near    +0.067                   +0.061                   +0.053                   +0.055       +0.050
+pcr_vol_near   -0.012                   +0.008                   +0.002                   -0.046       -0.024
+pcr_oi_all     +0.075                   +0.062                   +0.047                   +0.061       +0.051
+d_pcr_oi_all   +0.053                   +0.065                   +0.054                   +0.032       +0.060
+maxpain_dist   -0.034                   -0.026                   -0.030                   -0.010       -0.018
+call_wall_dist +0.000                   +0.012                   +0.030                   +0.007       -0.007
+put_wall_dist  +0.054                   +0.104                   +0.042                   +0.031       +0.039
+skew3          +0.082                   +0.074                   +0.036                   +0.095       +0.072
+d_oi_pct       +0.004                   +0.045                   +0.039                   -0.033       +0.012
+buildup        +0.065                   +0.091                   +0.083                   +0.034       +0.062
+
+== 4. Does it pay? The pre-registered options rule driven by each model, same sessions, net of costs ==
+1296 sessions 2021-07-23 -> 2026-10-22; Rs 20/order, slippage Rs 0.5/unit/order, per lot
+                    trades win_rate avg_gross avg_net ci_low ci_high total_net profit_factor max_drawdown sharpe
+price + VIX only       897    40.7%       100    -212   -339     -82  -190,486          0.75      213,943  -1.34
+price + VIX + chain    965    41.3%       114    -190   -325     -54  -183,466          0.78      216,784  -1.20
+chain minus price-only, net Rs per session: +5 (95% block-bootstrap CI -79 to +86)

@@ -1,0 +1,11 @@
+# Versions the project was developed and tested against (Python 3.12+).
+pandas==3.0.5
+numpy==2.5.3
+scipy==1.18.1
+scikit-learn==1.9.1
+requests==2.34.2
+yfinance==1.7.0
+matplotlib==3.11.2
+
+# Only needed to run the test suite.
+pytest==9.1.1

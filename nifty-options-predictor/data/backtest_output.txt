@@ -1,0 +1,59 @@
+window 2019-07-01 -> 2026-10-22 (7.3y): 1803 sessions with every leg priced (0 dropped for missing legs). 1 lot = 65 units, brokerage Rs 20.0/order, slippage Rs 0.5/unit/order, plus STT/GST/stamp/SEBI/exchange charges. Hold = 1 session(s).
+
+== A. Reference: the same trade taken EVERY day, no model (per-lot net Rs) ==
+                 trades win_rate avg_gross avg_net ci_low ci_high total_net profit_factor max_drawdown sharpe
+credit_spread_dn   1803    49.0%        -6    -243   -315    -170  -437,476          0.65      444,468  -2.42
+credit_spread_up   1803    52.5%        46    -192   -262    -123  -346,191          0.69      346,695  -2.02
+debit_spread_dn    1803    39.4%       -36    -282   -386    -174  -507,653          0.72      545,389  -1.95
+debit_spread_up    1803    44.1%        24    -220   -331    -110  -396,603          0.79      398,178  -1.43
+iron_condor        1803    28.6%        40    -435   -483    -385  -783,666          0.23      783,742  -6.60
+long_atm_dn        1803    35.7%      -150    -276   -578      39  -497,130          0.88      789,523  -0.66
+long_atm_up        1803    41.3%       -69    -195   -453      75  -351,653          0.91      440,977  -0.54
+
+== B. Model-driven: follow P(up) thresholds; permutation tests shuffle P(up) across days ==
+                        trades win_rate avg_gross avg_net ci_low ci_high total_net profit_factor max_drawdown sharpe perm_p
+0.52/0.48 long_atm        1185    42.8%        -4    -130   -437     189  -153,750          0.94      294,192  -0.29  0.285
+0.52/0.48 debit_spread    1185    45.0%        14    -230   -358     -98  -273,107          0.78      281,943  -1.23  0.469
+0.52/0.48 credit_spread   1185    54.3%        19    -219   -308    -131  -259,850          0.66      263,379  -1.76  0.664
+0.55/0.45 long_atm         528    44.9%       112     -13   -496     449    -7,096          0.99      155,154  -0.02  0.210
+0.55/0.45 debit_spread     528    47.0%        69    -176   -379      31   -92,714          0.83       95,567  -0.61  0.309
+0.55/0.45 credit_spread    528    55.7%        47    -191   -329     -61  -100,694          0.68      102,403  -1.04  0.465
+0.58/0.42 long_atm         234    45.7%       165      40   -608     712     9,354          1.02      105,617   0.04  0.239
+0.58/0.42 debit_spread     234    48.7%       154     -89   -410     241   -20,904          0.91       61,929  -0.20  0.175
+0.58/0.42 credit_spread    234    59.4%        98    -139   -334      43   -32,590          0.74       32,590  -0.53  0.267
+family-wise p-value (best of 9 configs vs shuffled best): 0.337
+
+== C. Pre-registered rule (set before looking at results) ==
+                                trades win_rate avg_gross avg_net ci_low ci_high total_net profit_factor max_drawdown sharpe
+directional debit spread           528    47.0%        69    -176   -379      31   -92,714          0.83       95,567  -0.61
+iron condor (neutral, rich vol)    561    25.7%        76    -398   -467    -334  -223,145          0.19      223,289  -4.32
+combined rule                     1089    36.0%        72    -290   -398    -189  -315,859          0.61      315,859  -1.97
+iron-condor selection vs random days of the same count: p = 0.152
+
+rule by calendar year (net Rs per lot):
+     trades total_net avg_net
+date                         
+2019     63   -31,336    -497
+2020    147   -94,756    -645
+2021    152    12,097      80
+2022    153   -11,654     -76
+2023    167   -13,330     -80
+2024    140   -71,088    -508
+2025    167   -47,941    -287
+2026    100   -57,851    -579
+
+cost sensitivity of the combined rule (avg / total net Rs per lot):
+  no costs at all (gross)                    trades 1089, avg Rs      72, total Rs     78,741
+  statutory charges only                     trades 1089, avg Rs      50, total Rs     54,401
+  zero-brokerage broker, slippage 0.5        trades 1089, avg Rs    -147, total Rs   -160,099
+  BASE: Rs 20/order, slippage 0.5            trades 1089, avg Rs    -290, total Rs   -315,859
+  pessimistic: Rs 20/order, slippage 1.5     trades 1089, avg Rs    -684, total Rs   -744,859
+
+== D. Iron condor by 'implied vol rich vs forecast' bucket (trailing percentile of VIX / HAR forecast) ==
+     trades win_rate avg_gross avg_net ci_low ci_high total_net profit_factor max_drawdown sharpe
+low     614    31.8%        -8    -487   -584    -390  -298,976          0.25      298,976  -3.63
+mid     628    27.4%        36    -437   -518    -354  -274,434          0.22      274,434  -3.93
+high    561    26.4%        98    -375   -439    -314  -210,257          0.20      210,401  -4.26
+high-bucket selection vs random days: p = 0.056
+
+saved trades to data\backtest_trades.csv.gz and equity curves to equity_curves.png

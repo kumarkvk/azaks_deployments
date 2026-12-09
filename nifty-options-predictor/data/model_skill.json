@@ -1,0 +1,66 @@
+{
+  "oos_start": "2011-09-21",
+  "oos_end": "2026-10-23",
+  "horizon": 1,
+  "ensemble": {
+    "n": 3700,
+    "up_rate": 0.5327027027027027,
+    "accuracy": 0.5286486486486487,
+    "baseline_accuracy": 0.5327027027027027,
+    "accuracy_p_value": 0.695320082213372,
+    "auc": 0.5334349220434296,
+    "auc_p_value": 0.00022023324011433143,
+    "brier": 0.24868413520006563,
+    "log_loss": 0.6905151178796578,
+    "brier_skill_vs_prior": 0.0018831519457055412
+  },
+  "last_3y": {
+    "n": 739,
+    "up_rate": 0.5209742895805142,
+    "accuracy": 0.5142083897158322,
+    "baseline_accuracy": 0.5209742895805142,
+    "accuracy_p_value": 0.6574047214395333,
+    "auc": 0.5104996698217037,
+    "auc_p_value": 0.3107914400593259,
+    "brier": 0.2508186107749003,
+    "log_loss": 0.6948546663295797,
+    "brier_skill_vs_prior": -0.004519967312615281
+  },
+  "buckets": [
+    {
+      "bucket": 1,
+      "n": 740,
+      "avg_p": 0.452,
+      "actual_up_rate": 0.5176,
+      "avg_next_ret_bps": 6.0072
+    },
+    {
+      "bucket": 2,
+      "n": 740,
+      "avg_p": 0.4908,
+      "actual_up_rate": 0.4905,
+      "avg_next_ret_bps": -2.3504
+    },
+    {
+      "bucket": 3,
+      "n": 740,
+      "avg_p": 0.5136,
+      "actual_up_rate": 0.527,
+      "avg_next_ret_bps": 6.3502
+    },
+    {
+      "bucket": 4,
+      "n": 740,
+      "avg_p": 0.5381,
+      "actual_up_rate": 0.5541,
+      "avg_next_ret_bps": 2.324
+    },
+    {
+      "bucket": 5,
+      "n": 740,
+      "avg_p": 0.5901,
+      "actual_up_rate": 0.5743,
+      "avg_next_ret_bps": 7.6988
+    }
+  ]
+}
