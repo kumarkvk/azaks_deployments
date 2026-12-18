@@ -22,6 +22,10 @@ os.makedirs(OUT_DIR, exist_ok=True)
 st.title("NIFTY After-Market Market Scanner")
 st.caption("Educational market-data screening and historical analysis. Not investment advice or trade recommendations.")
 
+universe_col, refresh_col, _ = st.columns([2, 1, 3], vertical_alignment="bottom")
+universe = universe_col.selectbox("Stock universe", list(INDEX_URLS), index=0)
+refresh = refresh_col.button("🔄 Refresh data", type="primary", help="Clear cached data and rescan the selected universe")
+
 with st.sidebar:
     st.header("Scanner settings")
     period = st.selectbox("Historical data period", ["1y", "2y", "5y"], index=1)
@@ -31,7 +35,6 @@ with st.sidebar:
     min_close_position = st.slider("Strong-close threshold", 0.50, 1.00, 0.80, 0.05)
     max_distance_high = st.slider("Maximum distance from day high (%)", 0.5, 5.0, 1.5, 0.25)
     st.divider()
-    refresh = st.button("Refresh market data", type="primary")
     st.caption("Run after the NSE cash-market close. Yahoo Finance data may be delayed, incomplete or unavailable.")
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -61,6 +64,7 @@ def get_constituents():
     ).reset_index()
     return constituents, errors
 
+@st.cache_data(ttl=1800, show_spinner=False)
 def download_history(symbol, period):
     ticker = symbol + ".NS"
     frame = yf.download(
@@ -189,16 +193,19 @@ def make_record(symbol, indices, frame):
     }
 
 @st.cache_data(ttl=1800, show_spinner=False)
-def run_scan(period, breakout_window, volume_multiple, retest_tolerance,
-             min_close_position, max_distance_high, _refresh_token):
+def run_scan(universe, period, breakout_window, volume_multiple, retest_tolerance,
+             min_close_position, max_distance_high):
     constituents, errors = get_constituents()
+    members = constituents[constituents["Index"].str.split(", ").apply(lambda names: universe in names)]
+    if members.empty:
+        raise RuntimeError(f"No constituents available for {universe}. " + " | ".join(errors))
     all_records = []
     history_frames = {}
     failed = []
     progress = st.progress(0)
     status = st.empty()
-    total = len(constituents)
-    for n, item in enumerate(constituents.itertuples(index=False), start=1):
+    total = len(members)
+    for n, item in enumerate(members.itertuples(index=False), start=1):
         symbol, indices = item.Symbol, item.Index
         status.text(f"Downloading and scanning {symbol} ({n}/{total})")
         try:
@@ -217,16 +224,16 @@ def run_scan(period, breakout_window, volume_multiple, retest_tolerance,
         progress.progress(n / total)
     progress.empty()
     status.empty()
-    return pd.DataFrame(all_records), history_frames, failed, errors
+    return pd.DataFrame(all_records), history_frames, failed, errors, datetime.now().strftime("%d-%b-%Y %H:%M")
 
 if refresh:
     st.cache_data.clear()
 
 try:
-    with st.spinner("Loading constituents and scanning stocks. This may take several minutes..."):
-        latest, histories, failed, constituent_errors = run_scan(
-            period, breakout_window, volume_multiple, retest_tolerance,
-            min_close_position, max_distance_high, datetime.now().isoformat()
+    with st.spinner(f"Scanning {universe} stocks. Larger universes can take several minutes; stocks already downloaded are reused..."):
+        latest, histories, failed, constituent_errors, fetched_at = run_scan(
+            universe, period, breakout_window, volume_multiple, retest_tolerance,
+            min_close_position, max_distance_high
         )
 except Exception as exc:
     st.error(f"Scanner could not start: {exc}")
@@ -237,7 +244,10 @@ if latest.empty:
     st.warning("No stock data was returned. Try again later or check data-provider availability.")
     st.stop()
 
-st.caption(f"Last available data date: {latest['Date'].max()} · Stocks scanned successfully: {len(latest)}")
+st.caption(
+    f"{universe} · Last available data date: {latest['Date'].max()} · "
+    f"Stocks scanned successfully: {len(latest)} of {len(latest) + len(failed)} · Data fetched: {fetched_at}"
+)
 if constituent_errors:
     with st.expander("Constituent-list warnings"):
         st.write("\n".join(constituent_errors))
@@ -366,7 +376,7 @@ with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
 st.download_button(
     "Download complete Excel report",
     buffer.getvalue(),
-    file_name=f"NIFTY_after_market_{date.today().isoformat()}.xlsx",
+    file_name=f"{universe.replace(' ', '')}_after_market_{date.today().isoformat()}.xlsx",
     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
 
@@ -386,7 +396,7 @@ with st.expander("Email setup and report sender"):
             st.error("Set SMTP_USER and SMTP_PASSWORD, and enter a recipient address.")
         else:
             msg = EmailMessage()
-            msg["Subject"] = f"NIFTY after-market scan - {date.today().isoformat()}"
+            msg["Subject"] = f"{universe} after-market scan - {date.today().isoformat()}"
             msg["From"] = sender
             msg["To"] = recipient
             body = ["Educational screening summary", ""]
