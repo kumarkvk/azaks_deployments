@@ -534,26 +534,34 @@ m[4].metric("Technical reversal", rev_direction)
 m[5].metric("RSI (14)", f"{last['RSI']:.1f}")
 
 st.subheader("Unified three-panel timeline")
-st.caption("The three panels share the same scan-time axis: (1) option premium/OI score, (2) underlying spot snapshots with PCR context, and (3) technical bullish/bearish reversal scores. They use separate Y-axes because their units differ.")
+st.caption("Three full-width panels are stacked vertically on a shared scan-time axis: (1) option premium/OI score, (2) underlying spot snapshots with PCR context, and (3) technical bullish/bearish reversal scores. They use separate Y-axes because their units differ.")
 from plotly.subplots import make_subplots
-fig = make_subplots(rows=1, cols=3, subplot_titles=("Premium / OI score", "Spot snapshots", "Reversal score"), horizontal_spacing=0.10, specs=[[{"secondary_y": False}, {"secondary_y": True}, {"secondary_y": False}]])
+fig = make_subplots(
+    rows=3,
+    cols=1,
+    shared_xaxes=True,
+    subplot_titles=("Premium / OI score", "Spot snapshots", "Reversal score"),
+    vertical_spacing=0.08,
+    specs=[[{"secondary_y": False}], [{"secondary_y": True}], [{"secondary_y": False}]],
+)
 if not score_history.empty:
     fig.add_trace(go.Scatter(x=score_history["Time"], y=score_history["PremiumScore"], mode="lines+markers", name="Premium score", line=dict(width=2)), row=1, col=1)
 fig.add_hline(y=0, line_dash="dash", opacity=.6, row=1, col=1)
 fig.add_hline(y=.35, line_dash="dot", opacity=.5, row=1, col=1)
 fig.add_hline(y=-.35, line_dash="dot", opacity=.5, row=1, col=1)
 if not snapshot_history.empty:
-    fig.add_trace(go.Scatter(x=snapshot_history["Time"], y=snapshot_history["Spot"], mode="lines+markers", name="Spot", line=dict(width=2)), row=1, col=2, secondary_y=False)
-    fig.add_trace(go.Scatter(x=snapshot_history["Time"], y=snapshot_history["VolumePCR"], mode="lines+markers", name="Volume PCR", line=dict(dash="dot")), row=1, col=2, secondary_y=True)
-    fig.add_trace(go.Scatter(x=snapshot_history["Time"], y=snapshot_history["OIPCR"], mode="lines+markers", name="OI PCR", line=dict(dash="dash")), row=1, col=2, secondary_y=True)
+    fig.add_trace(go.Scatter(x=snapshot_history["Time"], y=snapshot_history["Spot"], mode="lines+markers", name="Spot", line=dict(width=2)), row=2, col=1, secondary_y=False)
+    fig.add_trace(go.Scatter(x=snapshot_history["Time"], y=snapshot_history["VolumePCR"], mode="lines+markers", name="Volume PCR", line=dict(dash="dot")), row=2, col=1, secondary_y=True)
+    fig.add_trace(go.Scatter(x=snapshot_history["Time"], y=snapshot_history["OIPCR"], mode="lines+markers", name="OI PCR", line=dict(dash="dash")), row=2, col=1, secondary_y=True)
 if not reversal_history.empty:
-    fig.add_trace(go.Scatter(x=reversal_history["Time"], y=reversal_history["Bullish"], mode="lines+markers", name="Bullish reversal", line=dict(width=2)), row=1, col=3)
-    fig.add_trace(go.Scatter(x=reversal_history["Time"], y=reversal_history["Bearish"], mode="lines+markers", name="Bearish reversal", line=dict(width=2)), row=1, col=3)
+    fig.add_trace(go.Scatter(x=reversal_history["Time"], y=reversal_history["Bullish"], mode="lines+markers", name="Bullish reversal", line=dict(width=2)), row=3, col=1)
+    fig.add_trace(go.Scatter(x=reversal_history["Time"], y=reversal_history["Bearish"], mode="lines+markers", name="Bearish reversal", line=dict(width=2)), row=3, col=1)
 fig.update_yaxes(title_text="Score (-1 to +1)", range=[-1.05, 1.05], row=1, col=1)
-fig.update_yaxes(title_text="Spot", row=1, col=2, secondary_y=False)
-fig.update_yaxes(title_text="PCR", rangemode="tozero", row=1, col=2, secondary_y=True)
-fig.update_yaxes(title_text="Rule points", rangemode="tozero", row=1, col=3)
-fig.update_layout(height=390, margin=dict(l=15, r=15, t=65, b=15), legend=dict(orientation="h", y=-.25), hovermode="x unified")
+fig.update_yaxes(title_text="Spot", row=2, col=1, secondary_y=False)
+fig.update_yaxes(title_text="PCR", rangemode="tozero", row=2, col=1, secondary_y=True)
+fig.update_yaxes(title_text="Rule points", rangemode="tozero", row=3, col=1)
+fig.update_xaxes(title_text="Scan time", row=3, col=1)
+fig.update_layout(height=1050, autosize=True, margin=dict(l=15, r=15, t=65, b=90), legend=dict(orientation="h", y=-.08), hovermode="x unified")
 st.plotly_chart(fig, use_container_width=True)
 
 st.caption("History is stored only in Streamlit session memory and resets when the session/server restarts. Each point is one app scan, not an exchange tick.")
